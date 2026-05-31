@@ -8,3 +8,4 @@ app/.env
 app/.env.*
 !*.env.example
 !app/.env.local.example
+.sql

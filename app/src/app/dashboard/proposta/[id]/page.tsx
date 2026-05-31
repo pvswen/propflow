@@ -725,7 +725,7 @@ export default function DetalhesPropostaPage() {
       )}
 
       {proposal.share_enabled && shareUrl && (
-        <div className="mb-6 rounded-lg border border-[var(--border)] bg-[rgba(255,255,255,0.03)] p-4">
+        <div className="mb-6 rounded-lg border border-[var(--border)] bg-[var(--subtle-bg)] p-4">
           <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
             <div>
               <p className="text-sm font-extrabold text-[var(--white)]">Link público ativo</p>
@@ -773,7 +773,7 @@ export default function DetalhesPropostaPage() {
                     className={`flex min-w-0 flex-col items-start rounded-lg border p-3 text-left transition-all ${
                       selectedTheme.id === theme.id
                         ? "border-[var(--accent)] bg-[rgba(0,212,255,0.05)] shadow-md"
-                        : "border-[var(--border)] hover:bg-[rgba(255,255,255,0.02)]"
+                        : "border-[var(--border)] hover:bg-[var(--subtle-bg)]"
                     }`}
                   >
                     <span className="text-xs font-bold text-[var(--white)]">{theme.name}</span>
@@ -811,7 +811,7 @@ export default function DetalhesPropostaPage() {
               <h3 className="mb-4 text-sm font-bold uppercase text-[var(--white)]">
                 Score Comercial
               </h3>
-              <div className="mb-3 h-2 overflow-hidden rounded bg-[rgba(255,255,255,0.08)]">
+              <div className="mb-3 h-2 overflow-hidden rounded bg-[var(--surface-2)]">
                 <div
                   className="h-full rounded bg-[var(--accent)]"
                   style={{ width: `${proposalScore.score}%` }}
@@ -835,21 +835,21 @@ export default function DetalhesPropostaPage() {
                 <div className="flex flex-wrap gap-2">
                   <button
                     onClick={() => insertFormat("# ", "")}
-                    className="rounded bg-[rgba(255,255,255,0.05)] px-3 py-1.5 text-xs font-semibold text-[var(--white)] transition-colors hover:bg-[rgba(255,255,255,0.1)]"
+                    className="rounded bg-[var(--subtle-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--white)] transition-colors hover:bg-[var(--subtle-bg-hover)]"
                     title="Título Principal"
                   >
                     # Título 1
                   </button>
                   <button
                     onClick={() => insertFormat("## ", "")}
-                    className="rounded bg-[rgba(255,255,255,0.05)] px-3 py-1.5 text-xs font-semibold text-[var(--white)] transition-colors hover:bg-[rgba(255,255,255,0.1)]"
+                    className="rounded bg-[var(--subtle-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--white)] transition-colors hover:bg-[var(--subtle-bg-hover)]"
                     title="Subtítulo"
                   >
                     ## Título 2
                   </button>
                   <button
                     onClick={() => insertFormat("### ", "")}
-                    className="rounded bg-[rgba(255,255,255,0.05)] px-3 py-1.5 text-xs font-semibold text-[var(--white)] transition-colors hover:bg-[rgba(255,255,255,0.1)]"
+                    className="rounded bg-[var(--subtle-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--white)] transition-colors hover:bg-[var(--subtle-bg-hover)]"
                     title="Seção"
                   >
                     ### Seção 3
@@ -857,14 +857,14 @@ export default function DetalhesPropostaPage() {
                   <span className="my-auto h-6 w-px bg-[var(--border)]" />
                   <button
                     onClick={() => insertFormat("**", "**")}
-                    className="rounded bg-[rgba(255,255,255,0.05)] px-3 py-1.5 text-xs font-bold text-[var(--white)] transition-colors hover:bg-[rgba(255,255,255,0.1)]"
+                    className="rounded bg-[var(--subtle-bg)] px-3 py-1.5 text-xs font-bold text-[var(--white)] transition-colors hover:bg-[var(--subtle-bg-hover)]"
                     title="Negrito"
                   >
                     B
                   </button>
                   <button
                     onClick={() => insertFormat("* ", "")}
-                    className="rounded bg-[rgba(255,255,255,0.05)] px-3 py-1.5 text-xs font-semibold text-[var(--white)] transition-colors hover:bg-[rgba(255,255,255,0.1)]"
+                    className="rounded bg-[var(--subtle-bg)] px-3 py-1.5 text-xs font-semibold text-[var(--white)] transition-colors hover:bg-[var(--subtle-bg-hover)]"
                     title="Item de Lista"
                   >
                     • Lista
@@ -891,7 +891,7 @@ export default function DetalhesPropostaPage() {
 
               <textarea
                 id="proposalTextarea"
-                className="input min-h-[55vh] w-full flex-1 resize-none bg-[rgba(0,0,0,0.18)] p-4 font-mono text-sm leading-7 text-[var(--white)] focus:border-[var(--accent)] sm:min-h-[calc(100vh-330px)] sm:p-5"
+                className="input min-h-[55vh] w-full flex-1 resize-none bg-[var(--input-bg)] p-4 font-mono text-sm leading-7 text-[var(--white)] focus:border-[var(--accent)] sm:min-h-[calc(100vh-330px)] sm:p-5"
                 value={conteudo}
                 onChange={(e) => setConteudo(e.target.value)}
                 placeholder="Insira e estilize o texto da sua proposta aqui..."

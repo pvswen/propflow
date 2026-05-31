@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { Proposal } from "@/lib/types";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 function parseBold(text: string) {
   const parts = text.split("**");
@@ -178,8 +179,11 @@ export default function PublicProposalPage() {
               Preparada por {proposal.nome_empresa}
             </p>
           </div>
-          <div className="w-full rounded-lg border border-[var(--border)] px-4 py-3 text-sm font-extrabold text-[var(--muted)] md:w-auto">
-            Status: <span className="text-[var(--accent)]">{proposal.status}</span>
+          <div className="flex w-full items-center gap-2 md:w-auto">
+            <div className="min-w-0 flex-1 rounded-lg border border-[var(--border)] px-4 py-3 text-sm font-extrabold text-[var(--muted)] md:flex-none">
+              Status: <span className="text-[var(--accent)]">{proposal.status}</span>
+            </div>
+            <ThemeToggle />
           </div>
         </header>
 

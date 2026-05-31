@@ -20,8 +20,32 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="pt-BR" className={`${nunito.variable} antialiased`}>
-      <body className="min-h-screen flex flex-col">{children}</body>
+    <html
+      lang="pt-BR"
+      className={`${nunito.variable} antialiased`}
+      suppressHydrationWarning
+    >
+      <body className="min-h-screen flex flex-col">
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `
+try {
+  var key = "propflow-theme";
+  var stored = window.localStorage.getItem(key);
+  var theme = stored === "light" || stored === "dark"
+    ? stored
+    : "light";
+  document.documentElement.dataset.theme = theme;
+  document.documentElement.style.colorScheme = theme;
+} catch (_) {
+  document.documentElement.dataset.theme = "light";
+  document.documentElement.style.colorScheme = "light";
+}
+`,
+          }}
+        />
+        {children}
+      </body>
     </html>
   );
 }

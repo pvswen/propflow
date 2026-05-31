@@ -1,5 +1,6 @@
 import Link from "next/link";
 import Image from "next/image";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 export default function HomePage() {
   return (
@@ -19,7 +20,8 @@ export default function HomePage() {
               <span className="brand-mark__flow">flow</span>
             </span>
           </Link>
-          <nav className="grid grid-cols-2 gap-2 sm:flex sm:shrink-0 sm:items-center">
+          <nav className="grid grid-cols-[auto_1fr_1fr] gap-2 sm:flex sm:shrink-0 sm:items-center">
+            <ThemeToggle />
             <Link href="/login" className="btn-outline px-3 py-2 text-sm sm:px-4">
               Entrar
             </Link>
@@ -31,7 +33,7 @@ export default function HomePage() {
 
         <section className="grid flex-1 items-center gap-8 py-10 sm:py-12 lg:grid-cols-[1fr_460px] lg:gap-12 lg:py-14">
           <div className="animate-fade-up">
-            <div className="mb-6 inline-flex items-center rounded border border-[var(--border)] bg-[rgba(255,255,255,0.03)] px-3 py-1 text-sm font-extrabold text-[var(--accent)]">
+            <div className="mb-6 inline-flex items-center rounded border border-[var(--border)] bg-[var(--subtle-bg)] px-3 py-1 text-sm font-extrabold text-[var(--accent)]">
               Propostas comerciais para serviços B2B
             </div>
 
@@ -49,7 +51,7 @@ export default function HomePage() {
                 ["Texto editável", "Revise tudo antes de exportar ou compartilhar."],
                 ["Controle comercial", "Acompanhe status, visualizações e aceite."],
               ].map(([title, text]) => (
-                <div key={title} className="rounded border border-[var(--border)] bg-[rgba(255,255,255,0.025)] p-3">
+                <div key={title} className="rounded border border-[var(--border)] bg-[var(--subtle-bg)] p-3">
                   <span className="block font-extrabold text-[var(--white)]">{title}</span>
                   <span className="mt-1 block leading-6">{text}</span>
                 </div>

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import Image from "next/image";
 import { usePathname, useRouter } from "next/navigation";
+import { ThemeToggle } from "@/components/theme-toggle";
 import { createClient } from "@/lib/supabase/client";
 
 export default function DashboardLayout({
@@ -49,7 +50,7 @@ export default function DashboardLayout({
 
   return (
     <div className="min-h-screen flex flex-col">
-      <nav className="sticky top-0 z-50 border-b border-[var(--border)] bg-[rgba(8,17,31,0.94)] backdrop-blur-xl">
+      <nav className="sticky top-0 z-50 border-b border-[var(--border)] bg-[var(--nav-bg)] backdrop-blur-xl">
         <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:h-20 sm:flex-nowrap sm:gap-6 sm:px-6 lg:h-24">
           <Link href="/dashboard" className="flex shrink-0 items-center gap-1.5">
             <Image
@@ -65,7 +66,7 @@ export default function DashboardLayout({
             </span>
           </Link>
 
-          <div className="order-3 flex w-full items-center gap-1 rounded-lg border border-[var(--border)] bg-[rgba(255,255,255,0.025)] p-1 sm:order-none sm:w-auto">
+          <div className="order-3 flex w-full items-center gap-1 rounded-lg border border-[var(--border)] bg-[var(--subtle-bg)] p-1 sm:order-none sm:w-auto">
             {navItems.map((item) => (
               <Link
                 key={item.href}
@@ -73,7 +74,7 @@ export default function DashboardLayout({
                 className={`flex flex-1 items-center justify-center rounded-md px-2 py-2 text-sm font-extrabold transition-all sm:flex-none sm:px-3 ${
                   pathname === item.href
                     ? "bg-[var(--surface-2)] text-[var(--white)]"
-                    : "text-[var(--muted)] hover:bg-[rgba(255,255,255,0.04)] hover:text-[var(--white)]"
+                    : "text-[var(--muted)] hover:bg-[var(--subtle-bg-hover)] hover:text-[var(--white)]"
                 }`}
               >
                 {item.icon}
@@ -83,9 +84,12 @@ export default function DashboardLayout({
             ))}
           </div>
 
-          <button onClick={handleLogout} className="rounded-lg px-3 py-2 text-sm font-extrabold text-[var(--muted)] transition-colors hover:bg-[rgba(248,113,113,0.08)] hover:text-[var(--danger)]">
-            Sair
-          </button>
+          <div className="flex items-center gap-2">
+            <ThemeToggle />
+            <button onClick={handleLogout} className="rounded-lg px-3 py-2 text-sm font-extrabold text-[var(--muted)] transition-colors hover:bg-[rgba(248,113,113,0.08)] hover:text-[var(--danger)]">
+              Sair
+            </button>
+          </div>
         </div>
       </nav>
 

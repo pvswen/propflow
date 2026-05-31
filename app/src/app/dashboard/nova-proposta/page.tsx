@@ -247,7 +247,7 @@ export default function NovaPropostaPage() {
                       className={`min-h-[86px] rounded-lg border p-3 text-left transition-colors ${
                         formData.template_niche === niche.id
                           ? "border-[var(--accent)] bg-[rgba(32,199,178,0.12)] text-[var(--white)]"
-                          : "border-[var(--border)] bg-[rgba(255,255,255,0.025)] text-[var(--muted)] hover:border-[rgba(110,168,254,0.42)] hover:bg-[rgba(255,255,255,0.045)] hover:text-[var(--white)]"
+                          : "border-[var(--border)] bg-[var(--subtle-bg)] text-[var(--muted)] hover:border-[rgba(110,168,254,0.42)] hover:bg-[var(--subtle-bg-hover)] hover:text-[var(--white)]"
                       }`}
                     >
                       <span className="block text-sm font-extrabold">
@@ -284,7 +284,7 @@ export default function NovaPropostaPage() {
                       className={`min-h-[74px] rounded-lg border p-3 text-left transition-colors ${
                         formData.tone === tone.id
                           ? "border-[var(--sky)] bg-[rgba(47,111,237,0.18)] text-[var(--white)]"
-                          : "border-[var(--border)] bg-[rgba(255,255,255,0.025)] text-[var(--muted)] hover:border-[rgba(110,168,254,0.42)] hover:bg-[rgba(255,255,255,0.045)] hover:text-[var(--white)]"
+                          : "border-[var(--border)] bg-[var(--subtle-bg)] text-[var(--muted)] hover:border-[rgba(110,168,254,0.42)] hover:bg-[var(--subtle-bg-hover)] hover:text-[var(--white)]"
                       }`}
                     >
                       <span className="block text-sm font-extrabold">
@@ -443,7 +443,7 @@ export default function NovaPropostaPage() {
             </div>
           </section>
 
-          <div className="flex flex-col-reverse gap-3 border-t border-[var(--border)] bg-[rgba(255,255,255,0.02)] p-5 sm:flex-row sm:justify-end sm:p-6">
+          <div className="flex flex-col-reverse gap-3 border-t border-[var(--border)] bg-[var(--subtle-bg)] p-5 sm:flex-row sm:justify-end sm:p-6">
             <button
               type="button"
               onClick={() => router.push("/dashboard")}
@@ -481,7 +481,7 @@ export default function NovaPropostaPage() {
                 <span>{completedRequired} de {requiredFields.length} campos</span>
                 <span>{completion}%</span>
               </div>
-              <div className="h-2 overflow-hidden rounded bg-[rgba(255,255,255,0.09)]">
+              <div className="h-2 overflow-hidden rounded bg-[var(--surface-2)]">
                 <div
                   className="h-full rounded bg-[var(--accent)]"
                   style={{ width: `${completion}%` }}
@@ -501,7 +501,7 @@ export default function NovaPropostaPage() {
               ].map((item) => (
                 <div
                   key={item}
-                  className="flex gap-3 rounded border border-[var(--border)] bg-[rgba(255,255,255,0.025)] p-3"
+                  className="flex gap-3 rounded border border-[var(--border)] bg-[var(--subtle-bg)] p-3"
                 >
                   <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-[var(--accent)]" />
                   <span>{item}</span>
@@ -510,7 +510,7 @@ export default function NovaPropostaPage() {
             </div>
           </div>
 
-          <div className="rounded-lg border border-[var(--border)] bg-[rgba(255,255,255,0.025)] p-4 text-xs leading-5 text-[var(--muted)]">
+          <div className="rounded-lg border border-[var(--border)] bg-[var(--subtle-bg)] p-4 text-xs leading-5 text-[var(--muted)]">
             {profile ? (
               <>
                 Perfil carregado. Nome da empresa, diferenciais, termos e

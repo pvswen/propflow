@@ -327,7 +327,7 @@ export default function PerfilPage() {
             </div>
           </section>
 
-          <div className="flex justify-end border-t border-[var(--border)] bg-[rgba(255,255,255,0.02)] p-5 sm:p-6">
+          <div className="flex justify-end border-t border-[var(--border)] bg-[var(--subtle-bg)] p-5 sm:p-6">
             <button
               type="submit"
               className="btn-primary w-full sm:w-auto"
@@ -351,7 +351,7 @@ export default function PerfilPage() {
                 <span>Preenchimento</span>
                 <span>{profileProgress}%</span>
               </div>
-              <div className="h-2 overflow-hidden rounded bg-[rgba(255,255,255,0.09)]">
+              <div className="h-2 overflow-hidden rounded bg-[var(--surface-2)]">
                 <div
                   className="h-full rounded bg-[var(--accent)]"
                   style={{ width: `${profileProgress}%` }}
@@ -378,7 +378,7 @@ export default function PerfilPage() {
               ].map(([label, value, color]) => (
                 <div
                   key={label}
-                  className="flex items-center gap-3 rounded border border-[var(--border)] bg-[rgba(255,255,255,0.025)] p-3"
+                  className="flex items-center gap-3 rounded border border-[var(--border)] bg-[var(--subtle-bg)] p-3"
                 >
                   <span
                     className="h-9 w-9 shrink-0 rounded border border-white/20"

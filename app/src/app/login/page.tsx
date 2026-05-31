@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import Link from "next/link";
 import Image from "next/image";
 import { useRouter } from "next/navigation";
+import { ThemeToggle } from "@/components/theme-toggle";
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
@@ -37,13 +38,16 @@ export default function LoginPage() {
   return (
     <main className="flex min-h-screen items-center justify-center px-4 py-8 sm:px-6 sm:py-10">
       <div className="w-full max-w-md animate-fade-up">
-        <Link href="/" className="mb-8 inline-flex items-center gap-1.5">
-          <Image src="/propflow-icon.png" alt="PropFlow Logo" width={44} height={44} priority />
-          <span className="brand-mark inline-flex text-xl sm:text-2xl">
-            <span className="brand-mark__prop">prop</span>
-            <span className="brand-mark__flow">flow</span>
-          </span>
-        </Link>
+        <div className="mb-8 flex items-center justify-between gap-3">
+          <Link href="/" className="inline-flex items-center gap-1.5">
+            <Image src="/propflow-icon.png" alt="PropFlow Logo" width={44} height={44} priority />
+            <span className="brand-mark inline-flex text-xl sm:text-2xl">
+              <span className="brand-mark__prop">prop</span>
+              <span className="brand-mark__flow">flow</span>
+            </span>
+          </Link>
+          <ThemeToggle />
+        </div>
 
         <div className="card">
           <div className="mb-7">
