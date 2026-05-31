@@ -44,15 +44,15 @@ export default function DashboardPage() {
 
   return (
     <div className="animate-fade-up">
-      <div className="mb-8 flex flex-col gap-4 border-b border-[var(--border)] pb-6 sm:flex-row sm:items-end sm:justify-between">
+      <div className="mb-6 flex flex-col gap-4 border-b border-[var(--border)] pb-5 sm:mb-8 sm:flex-row sm:items-end sm:justify-between sm:pb-6">
         <div>
           <span className="mb-2 block text-xs font-extrabold uppercase text-[var(--accent)]">Dashboard</span>
-          <h1 className="text-3xl font-extrabold">Minhas Propostas</h1>
+          <h1 className="text-2xl font-extrabold sm:text-3xl">Minhas Propostas</h1>
           <p className="mt-2 text-sm text-[var(--muted)]">
             {proposals.length} proposta{proposals.length !== 1 ? "s" : ""} criada{proposals.length !== 1 ? "s" : ""}
           </p>
         </div>
-        <Link href="/dashboard/nova-proposta" className="btn-primary">
+        <Link href="/dashboard/nova-proposta" className="btn-primary w-full sm:w-auto">
           <span className="text-base leading-none">+</span>
           Nova Proposta
         </Link>
@@ -63,7 +63,7 @@ export default function DashboardPage() {
           <span className="spinner" />
         </div>
       ) : proposals.length === 0 ? (
-        <div className="card flex flex-col items-center justify-center py-16 text-center">
+        <div className="card flex flex-col items-center justify-center py-12 text-center sm:py-16">
           <span className="mb-5 block rounded-lg border border-[var(--border)] bg-[var(--surface)] p-4" style={{ color: "var(--muted)" }}>
             <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" className="mx-auto"><path d="M15 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V7Z"/><path d="M14 2v4a2 2 0 0 0 2 2h4"/></svg>
           </span>
@@ -113,11 +113,11 @@ export default function DashboardPage() {
                   link
                 </div>
               </div>
-              <div className="flex items-center justify-between border-t border-[var(--border)] pt-4">
-                <p className="text-sm font-extrabold text-[var(--accent)]">{p.valor}</p>
+              <div className="flex flex-col gap-3 border-t border-[var(--border)] pt-4 sm:flex-row sm:items-center sm:justify-between">
+                <p className="break-words text-sm font-extrabold text-[var(--accent)]">{p.valor}</p>
                 <Link
                   href={`/dashboard/proposta/${p.id}`}
-                  className="btn-outline px-3 py-2 text-sm"
+                  className="btn-outline w-full px-3 py-2 text-sm sm:w-auto"
                 >
                   Ver proposta
                 </Link>

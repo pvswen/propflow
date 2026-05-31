@@ -22,14 +22,14 @@ function renderMarkdown(md: string) {
   return md.split("\n").map((line, index) => {
     if (line.startsWith("# ")) {
       return (
-        <h1 key={index} className="mb-8 border-b border-[var(--border)] pb-6 text-3xl font-extrabold">
+        <h1 key={index} className="mb-6 border-b border-[var(--border)] pb-5 text-2xl font-extrabold sm:mb-8 sm:pb-6 sm:text-3xl">
           {parseBold(line.replace("# ", ""))}
         </h1>
       );
     }
     if (line.startsWith("## ")) {
       return (
-        <h2 key={index} className="mb-4 mt-9 text-xl font-extrabold text-[var(--sky)]">
+        <h2 key={index} className="mb-4 mt-8 text-lg font-extrabold text-[var(--sky)] sm:mt-9 sm:text-xl">
           {parseBold(line.replace("## ", ""))}
         </h2>
       );
@@ -43,7 +43,7 @@ function renderMarkdown(md: string) {
     }
     if (line.startsWith("- ") || line.startsWith("* ")) {
       return (
-        <div key={index} className="my-2 flex gap-3 rounded-lg border border-[var(--border)] px-4 py-3 text-sm leading-7">
+        <div key={index} className="my-2 flex gap-3 rounded-lg border border-[var(--border)] px-3 py-3 text-sm leading-7 sm:px-4">
           <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-[var(--accent)]" />
           <span>{parseBold(line.substring(2))}</span>
         </div>
@@ -158,7 +158,7 @@ export default function PublicProposalPage() {
 
   if (!proposal) {
     return (
-      <main className="flex min-h-screen items-center justify-center px-6">
+      <main className="flex min-h-screen items-center justify-center px-4 sm:px-6">
         <div className="card max-w-md text-center">
           <h1 className="text-xl font-extrabold">Link indisponível</h1>
           <p className="mt-2 text-sm text-[var(--muted)]">{error}</p>
@@ -168,17 +168,17 @@ export default function PublicProposalPage() {
   }
 
   return (
-    <main className="min-h-screen px-6 py-8">
+    <main className="min-h-screen px-4 py-6 sm:px-6 sm:py-8">
       <div className="mx-auto max-w-5xl">
-        <header className="mb-8 flex flex-col gap-4 border-b border-[var(--border)] pb-6 md:flex-row md:items-end md:justify-between">
+        <header className="mb-6 flex flex-col gap-4 border-b border-[var(--border)] pb-5 md:mb-8 md:flex-row md:items-end md:justify-between md:pb-6">
           <div>
             <span className="mb-2 block text-xs font-extrabold uppercase text-[var(--accent)]">Proposta compartilhada</span>
-            <h1 className="text-3xl font-extrabold">{proposal.nome_cliente}</h1>
+            <h1 className="break-words text-2xl font-extrabold sm:text-3xl">{proposal.nome_cliente}</h1>
             <p className="mt-2 text-sm text-[var(--muted)]">
               Preparada por {proposal.nome_empresa}
             </p>
           </div>
-          <div className="rounded-lg border border-[var(--border)] px-4 py-3 text-sm font-extrabold text-[var(--muted)]">
+          <div className="w-full rounded-lg border border-[var(--border)] px-4 py-3 text-sm font-extrabold text-[var(--muted)] md:w-auto">
             Status: <span className="text-[var(--accent)]">{proposal.status}</span>
           </div>
         </header>

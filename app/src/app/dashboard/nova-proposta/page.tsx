@@ -6,6 +6,57 @@ import { createClient } from "@/lib/supabase/client";
 import type { CompanyProfile, ProposalFormData } from "@/lib/types";
 import { PROPOSAL_NICHES, PROPOSAL_TONES } from "@/lib/proposal-options";
 
+type SupabaseSaveError = {
+  code?: string;
+  details?: string | null;
+  hint?: string | null;
+  message?: string;
+};
+
+function formatProposalSaveError(error: SupabaseSaveError) {
+  const rawMessage = [
+    error.code,
+    error.message,
+    error.details,
+    error.hint,
+  ]
+    .filter(Boolean)
+    .join(" ");
+
+  if (
+    error.code === "42703" ||
+    error.code === "PGRST204" ||
+    rawMessage.includes("does not exist") ||
+    rawMessage.includes("schema cache")
+  ) {
+    return "O banco do Supabase está com o schema antigo. Rode a migração supabase-migration-proposals-v2.sql no SQL Editor do Supabase e tente gerar novamente.";
+  }
+
+  if (error.code === "42501") {
+    return "Sem permissão para salvar a proposta. Confira se as políticas RLS do Supabase foram aplicadas.";
+  }
+
+  if (error.code === "23502") {
+    return "O Supabase recusou o salvamento porque existe uma coluna obrigatória sem valor. Revise o schema e os campos preenchidos.";
+  }
+
+  return error.message || "Erro ao salvar proposta no Supabase.";
+}
+
+function getErrorMessage(error: unknown) {
+  if (error instanceof Error) return error.message;
+  if (
+    typeof error === "object" &&
+    error !== null &&
+    "message" in error &&
+    typeof error.message === "string"
+  ) {
+    return error.message;
+  }
+
+  return "Ocorreu um erro inesperado.";
+}
+
 export default function NovaPropostaPage() {
   const [formData, setFormData] = useState<ProposalFormData>({
     template_niche: "general",
@@ -45,8 +96,7 @@ export default function NovaPropostaPage() {
       setFormData((prev) => ({
         ...prev,
         nome_empresa: prev.nome_empresa || data.company_name || "",
-        diferenciais:
-          prev.diferenciais || data.default_differentials || "",
+        diferenciais: prev.diferenciais || data.default_differentials || "",
       }));
     }
 
@@ -67,7 +117,6 @@ export default function NovaPropostaPage() {
     setLoading(true);
 
     try {
-      // 1. Chamar API de geração com Gemini
       const response = await fetch("/api/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
@@ -86,11 +135,11 @@ export default function NovaPropostaPage() {
       const { content, source } = await response.json();
       setGenerationSource(source || "");
 
-      // 2. Salvar no Supabase
       const supabase = createClient();
-      
-      // Obter usuário logado
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+
       if (!user) throw new Error("Usuário não autenticado.");
 
       const { data, error: dbError } = await supabase
@@ -112,26 +161,42 @@ export default function NovaPropostaPage() {
         .select()
         .single();
 
-      if (dbError) throw dbError;
+      if (dbError) {
+        console.error("Erro ao salvar proposta no Supabase:", dbError);
+        throw new Error(formatProposalSaveError(dbError));
+      }
 
       router.push(`/dashboard/proposta/${data.id}`);
       router.refresh();
     } catch (err: unknown) {
-      const message =
-        err instanceof Error ? err.message : "Ocorreu um erro inesperado.";
-
-      setError(message);
+      setError(getErrorMessage(err));
       setLoading(false);
     }
   }
 
+  const requiredFields = [
+    formData.nome_empresa,
+    formData.nome_cliente,
+    formData.servico,
+    formData.valor,
+    formData.prazo,
+    formData.problema,
+  ];
+  const completedRequired = requiredFields.filter(
+    (value) => value.trim().length > 0
+  ).length;
+  const completion = Math.round((completedRequired / requiredFields.length) * 100);
+
   return (
-    <div className="mx-auto max-w-4xl animate-fade-up">
-      <div className="mb-8 border-b border-[var(--border)] pb-6">
-        <span className="mb-2 block text-xs font-extrabold uppercase text-[var(--accent)]">Briefing</span>
-        <h1 className="text-3xl font-extrabold">Nova Proposta</h1>
+    <div className="mx-auto max-w-6xl animate-fade-up">
+      <div className="mb-6 border-b border-[var(--border)] pb-5 sm:mb-8 sm:pb-6">
+        <span className="mb-2 block text-xs font-extrabold uppercase text-[var(--accent)]">
+          Briefing da proposta
+        </span>
+        <h1 className="text-2xl font-extrabold sm:text-3xl">Nova proposta</h1>
         <p className="mt-2 max-w-2xl text-sm leading-6 text-[var(--muted)]">
-          Preencha apenas o essencial. O texto gerado fica disponível para revisão antes de salvar ou exportar.
+          Preencha os dados comerciais essenciais. O PropFlow gera uma base
+          editável para revisão, exportação em PDF e compartilhamento.
         </p>
       </div>
 
@@ -142,184 +207,324 @@ export default function NovaPropostaPage() {
       )}
 
       {generationSource && generationSource !== "gemini" && (
-        <div className="mb-6 rounded-lg border border-[var(--border)] bg-[rgba(32,199,178,0.08)] p-4 text-sm text-[var(--accent)]">
-          Proposta criada com o gerador local gratuito. Você pode revisar e ajustar o texto antes de enviar.
+        <div className="mb-6 rounded-lg border border-[rgba(64,217,168,0.35)] bg-[rgba(64,217,168,0.08)] p-4 text-sm leading-6 text-[var(--mint)]">
+          Proposta criada com o gerador local gratuito. Revise o texto antes de
+          enviar ao cliente.
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className="card flex flex-col gap-7">
-        <div>
-          <h2 className="mb-1 text-base font-extrabold">Identificação</h2>
-          <p className="text-sm text-[var(--muted)]">Quem envia a proposta e quem vai recebê-la.</p>
-        </div>
+      <div className="grid gap-6 lg:grid-cols-[1fr_340px]">
+        <form onSubmit={handleSubmit} className="card flex flex-col gap-6 p-0">
+          <section className="border-b border-[var(--border)] p-5 sm:p-6">
+            <div className="mb-5">
+              <h2 className="text-base font-extrabold">Direção do texto</h2>
+              <p className="mt-1 text-sm leading-6 text-[var(--muted)]">
+                Defina o nicho e o tom para orientar a estrutura da proposta.
+              </p>
+            </div>
 
-        <div className="grid gap-4 md:grid-cols-2">
-          <div>
-            <label className="label" htmlFor="template_niche">Template por nicho</label>
-            <select
-              id="template_niche"
-              name="template_niche"
-              className="input"
-              value={formData.template_niche}
-              onChange={(e) =>
-                setFormData((prev) => ({
-                  ...prev,
-                  template_niche: e.target.value as ProposalFormData["template_niche"],
-                }))
-              }
+            <div className="grid gap-5">
+              <div>
+                <span className="label" id="template_niche_label">
+                  Template por nicho
+                </span>
+                <div
+                  aria-labelledby="template_niche_label"
+                  className="grid gap-2 sm:grid-cols-2 xl:grid-cols-3"
+                  role="radiogroup"
+                >
+                  {PROPOSAL_NICHES.map((niche) => (
+                    <button
+                      key={niche.id}
+                      type="button"
+                      aria-pressed={formData.template_niche === niche.id}
+                      onClick={() =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          template_niche: niche.id,
+                        }))
+                      }
+                      className={`min-h-[86px] rounded-lg border p-3 text-left transition-colors ${
+                        formData.template_niche === niche.id
+                          ? "border-[var(--accent)] bg-[rgba(32,199,178,0.12)] text-[var(--white)]"
+                          : "border-[var(--border)] bg-[rgba(255,255,255,0.025)] text-[var(--muted)] hover:border-[rgba(110,168,254,0.42)] hover:bg-[rgba(255,255,255,0.045)] hover:text-[var(--white)]"
+                      }`}
+                    >
+                      <span className="block text-sm font-extrabold">
+                        {niche.label}
+                      </span>
+                      <span className="mt-1 block text-xs leading-5">
+                        {niche.description}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div>
+                <span className="label" id="tone_label">
+                  Tom da proposta
+                </span>
+                <div
+                  aria-labelledby="tone_label"
+                  className="grid gap-2 sm:grid-cols-2 xl:grid-cols-5"
+                  role="radiogroup"
+                >
+                  {PROPOSAL_TONES.map((tone) => (
+                    <button
+                      key={tone.id}
+                      type="button"
+                      aria-pressed={formData.tone === tone.id}
+                      onClick={() =>
+                        setFormData((prev) => ({
+                          ...prev,
+                          tone: tone.id,
+                        }))
+                      }
+                      className={`min-h-[74px] rounded-lg border p-3 text-left transition-colors ${
+                        formData.tone === tone.id
+                          ? "border-[var(--sky)] bg-[rgba(47,111,237,0.18)] text-[var(--white)]"
+                          : "border-[var(--border)] bg-[rgba(255,255,255,0.025)] text-[var(--muted)] hover:border-[rgba(110,168,254,0.42)] hover:bg-[rgba(255,255,255,0.045)] hover:text-[var(--white)]"
+                      }`}
+                    >
+                      <span className="block text-sm font-extrabold">
+                        {tone.label}
+                      </span>
+                      <span className="mt-1 block text-xs leading-5">
+                        {tone.description}
+                      </span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section className="border-b border-[var(--border)] p-5 sm:p-6">
+            <div className="mb-5">
+              <h2 className="text-base font-extrabold">Identificação</h2>
+              <p className="mt-1 text-sm leading-6 text-[var(--muted)]">
+                Informe quem envia e quem receberá a proposta.
+              </p>
+            </div>
+
+            <div className="grid gap-4 md:grid-cols-2">
+              <div>
+                <label className="label" htmlFor="nome_empresa">
+                  Sua empresa ou nome
+                </label>
+                <input
+                  id="nome_empresa"
+                  name="nome_empresa"
+                  type="text"
+                  className="input"
+                  placeholder="Ex: Agência Pixel, João Silva Design"
+                  value={formData.nome_empresa}
+                  onChange={handleChange}
+                  required
+                />
+              </div>
+              <div>
+                <label className="label" htmlFor="nome_cliente">
+                  Cliente ou empresa cliente
+                </label>
+                <input
+                  id="nome_cliente"
+                  name="nome_cliente"
+                  type="text"
+                  className="input"
+                  placeholder="Ex: Restaurante Sabor"
+                  value={formData.nome_cliente}
+                  onChange={handleChange}
+                  required
+                />
+              </div>
+            </div>
+          </section>
+
+          <section className="border-b border-[var(--border)] p-5 sm:p-6">
+            <div className="mb-5">
+              <h2 className="text-base font-extrabold">Escopo comercial</h2>
+              <p className="mt-1 text-sm leading-6 text-[var(--muted)]">
+                Descreva a entrega, o investimento e o prazo com precisão.
+              </p>
+            </div>
+
+            <div className="grid gap-4">
+              <div>
+                <label className="label" htmlFor="servico">
+                  Serviço a ser prestado
+                </label>
+                <input
+                  id="servico"
+                  name="servico"
+                  type="text"
+                  className="input"
+                  placeholder="Ex: Desenvolvimento de site institucional"
+                  value={formData.servico}
+                  onChange={handleChange}
+                  required
+                />
+              </div>
+
+              <div className="grid gap-4 md:grid-cols-2">
+                <div>
+                  <label className="label" htmlFor="valor">
+                    Valor do investimento
+                  </label>
+                  <input
+                    id="valor"
+                    name="valor"
+                    type="text"
+                    className="input"
+                    placeholder="Ex: R$ 4.500,00"
+                    value={formData.valor}
+                    onChange={handleChange}
+                    required
+                  />
+                </div>
+                <div>
+                  <label className="label" htmlFor="prazo">
+                    Prazo de entrega
+                  </label>
+                  <input
+                    id="prazo"
+                    name="prazo"
+                    type="text"
+                    className="input"
+                    placeholder="Ex: 30 dias úteis"
+                    value={formData.prazo}
+                    onChange={handleChange}
+                    required
+                  />
+                </div>
+              </div>
+            </div>
+          </section>
+
+          <section className="p-5 sm:p-6">
+            <div className="mb-5">
+              <h2 className="text-base font-extrabold">Contexto da decisão</h2>
+              <p className="mt-1 text-sm leading-6 text-[var(--muted)]">
+                Explique o problema que será resolvido e os diferenciais do
+                prestador.
+              </p>
+            </div>
+
+            <div className="grid gap-4">
+              <div>
+                <label className="label" htmlFor="problema">
+                  Problema do cliente
+                </label>
+                <textarea
+                  id="problema"
+                  name="problema"
+                  className="input min-h-[120px]"
+                  placeholder="Ex: O site atual é lento, não gera contatos qualificados e dificulta a apresentação da empresa."
+                  value={formData.problema}
+                  onChange={handleChange}
+                  required
+                />
+              </div>
+
+              <div>
+                <label className="label" htmlFor="diferenciais">
+                  Diferenciais ou metodologia
+                </label>
+                <textarea
+                  id="diferenciais"
+                  name="diferenciais"
+                  className="input min-h-[120px]"
+                  placeholder="Ex: Validações semanais, suporte próximo, experiência no segmento e entrega por etapas."
+                  value={formData.diferenciais}
+                  onChange={handleChange}
+                />
+              </div>
+            </div>
+          </section>
+
+          <div className="flex flex-col-reverse gap-3 border-t border-[var(--border)] bg-[rgba(255,255,255,0.02)] p-5 sm:flex-row sm:justify-end sm:p-6">
+            <button
+              type="button"
+              onClick={() => router.push("/dashboard")}
+              className="btn-outline w-full sm:w-auto"
+              disabled={loading}
             >
-              {PROPOSAL_NICHES.map((niche) => (
-                <option key={niche.id} value={niche.id}>
-                  {niche.label}
-                </option>
-              ))}
-            </select>
-          </div>
-          <div>
-            <label className="label" htmlFor="tone">Tom da proposta</label>
-            <select
-              id="tone"
-              name="tone"
-              className="input"
-              value={formData.tone}
-              onChange={(e) =>
-                setFormData((prev) => ({
-                  ...prev,
-                  tone: e.target.value as ProposalFormData["tone"],
-                }))
-              }
+              Cancelar
+            </button>
+            <button
+              type="submit"
+              className="btn-primary w-full sm:w-auto"
+              disabled={loading}
             >
-              {PROPOSAL_TONES.map((tone) => (
-                <option key={tone.id} value={tone.id}>
-                  {tone.label}
-                </option>
+              {loading ? (
+                <>
+                  <span className="spinner" />
+                  Gerando proposta...
+                </>
+              ) : (
+                "Gerar proposta"
+              )}
+            </button>
+          </div>
+        </form>
+
+        <aside className="flex flex-col gap-4 lg:sticky lg:top-32 lg:self-start">
+          <div className="card border-[rgba(32,199,178,0.28)] bg-[rgba(32,199,178,0.06)]">
+            <h2 className="text-base font-extrabold">Progresso do briefing</h2>
+            <p className="mt-2 text-sm leading-6 text-[var(--muted)]">
+              Campos obrigatórios preenchidos para gerar uma proposta completa.
+            </p>
+
+            <div className="mt-5">
+              <div className="mb-2 flex items-center justify-between text-xs font-extrabold uppercase text-[var(--muted)]">
+                <span>{completedRequired} de {requiredFields.length} campos</span>
+                <span>{completion}%</span>
+              </div>
+              <div className="h-2 overflow-hidden rounded bg-[rgba(255,255,255,0.09)]">
+                <div
+                  className="h-full rounded bg-[var(--accent)]"
+                  style={{ width: `${completion}%` }}
+                />
+              </div>
+            </div>
+          </div>
+
+          <div className="card">
+            <h2 className="text-base font-extrabold">O que será gerado</h2>
+            <div className="mt-4 grid gap-3 text-sm leading-6 text-[var(--muted)]">
+              {[
+                "Apresentação e diagnóstico",
+                "Solução proposta e escopo",
+                "Diferenciais e metodologia",
+                "Cronograma, investimento e aceite",
+              ].map((item) => (
+                <div
+                  key={item}
+                  className="flex gap-3 rounded border border-[var(--border)] bg-[rgba(255,255,255,0.025)] p-3"
+                >
+                  <span className="mt-2 h-2 w-2 shrink-0 rounded-full bg-[var(--accent)]" />
+                  <span>{item}</span>
+                </div>
               ))}
-            </select>
+            </div>
           </div>
-        </div>
 
-        <div className="grid gap-4 md:grid-cols-2">
-          <div>
-            <label className="label" htmlFor="nome_empresa">Sua Empresa / Seu Nome</label>
-            <input
-              id="nome_empresa"
-              name="nome_empresa"
-              type="text"
-              className="input"
-              placeholder="Ex: Agência Pixel, João Silva Design"
-              value={formData.nome_empresa}
-              onChange={handleChange}
-              required
-            />
-          </div>
-          <div>
-            <label className="label" htmlFor="nome_cliente">Nome do Cliente / Empresa Cliente</label>
-            <input
-              id="nome_cliente"
-              name="nome_cliente"
-              type="text"
-              className="input"
-              placeholder="Ex: Dr. Roberto, Restaurante Sabor"
-              value={formData.nome_cliente}
-              onChange={handleChange}
-              required
-            />
-          </div>
-        </div>
-
-        <div className="border-t border-[var(--border)] pt-7">
-          <h2 className="mb-1 text-base font-extrabold">Escopo comercial</h2>
-          <p className="mb-4 text-sm text-[var(--muted)]">Defina a entrega, o investimento e o prazo com clareza.</p>
-          <label className="label" htmlFor="servico">Serviço a ser Prestado</label>
-          <input
-            id="servico"
-            name="servico"
-            type="text"
-            className="input"
-            placeholder="Ex: Desenvolvimento de Site Institucional + Identidade Visual"
-            value={formData.servico}
-            onChange={handleChange}
-            required
-          />
-        </div>
-
-        <div className="grid gap-4 md:grid-cols-2">
-          <div>
-            <label className="label" htmlFor="valor">Valor do Investimento</label>
-            <input
-              id="valor"
-              name="valor"
-              type="text"
-              className="input"
-              placeholder="Ex: R$ 4.500,00 ou R$ 1.200/mês"
-              value={formData.valor}
-              onChange={handleChange}
-              required
-            />
-          </div>
-          <div>
-            <label className="label" htmlFor="prazo">Prazo de Entrega</label>
-            <input
-              id="prazo"
-              name="prazo"
-              type="text"
-              className="input"
-              placeholder="Ex: 30 dias úteis, 3 semanas"
-              value={formData.prazo}
-              onChange={handleChange}
-              required
-            />
-          </div>
-        </div>
-
-        <div className="border-t border-[var(--border)] pt-7">
-          <h2 className="mb-1 text-base font-extrabold">Contexto da decisão</h2>
-          <p className="mb-4 text-sm text-[var(--muted)]">A IA usa estes campos para escrever uma proposta mais consultiva.</p>
-          <label className="label" htmlFor="problema">Problema do Cliente que você vai resolver</label>
-          <textarea
-            id="problema"
-            name="problema"
-            className="input min-h-[100px]"
-            placeholder="Qual é a dor atual do cliente? Ex: Não tem presença online, site atual é lento e não gera vendas."
-            value={formData.problema}
-            onChange={handleChange}
-            required
-          />
-        </div>
-
-        <div>
-          <label className="label" htmlFor="diferenciais">Seus Diferenciais / Metodologia (Opcional)</label>
-          <textarea
-            id="diferenciais"
-            name="diferenciais"
-            className="input min-h-[100px]"
-            placeholder="Por que ele deve fechar com você? Ex: Suporte diário por WhatsApp, entrega 100% no prazo, mais de 50 projetos realizados."
-            value={formData.diferenciais}
-            onChange={handleChange}
-          />
-        </div>
-
-        <div className="mt-2 flex flex-col-reverse gap-3 border-t border-[var(--border)] pt-6 sm:flex-row sm:justify-end">
-          <button
-            type="button"
-            onClick={() => router.push("/dashboard")}
-            className="btn-outline"
-            disabled={loading}
-          >
-            Cancelar
-          </button>
-          <button type="submit" className="btn-primary" disabled={loading}>
-            {loading ? (
+          <div className="rounded-lg border border-[var(--border)] bg-[rgba(255,255,255,0.025)] p-4 text-xs leading-5 text-[var(--muted)]">
+            {profile ? (
               <>
-                <span className="spinner" />
-                Gerando proposta com IA...
+                Perfil carregado. Nome da empresa, diferenciais, termos e
+                assinatura podem ser reutilizados automaticamente.
               </>
             ) : (
-              "Gerar Proposta"
+              <>
+                Complete o perfil comercial para reaproveitar empresa,
+                diferenciais, termos e assinatura nas próximas propostas.
+              </>
             )}
-          </button>
-        </div>
-      </form>
+          </div>
+        </aside>
+      </div>
     </div>
   );
 }

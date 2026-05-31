@@ -39,11 +39,11 @@ export default function CadastroPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center px-6 py-10">
+    <main className="flex min-h-screen items-center justify-center px-4 py-8 sm:px-6 sm:py-10">
       <div className="w-full max-w-md animate-fade-up">
         <Link href="/" className="mb-8 inline-flex items-center gap-1.5">
           <Image src="/propflow-icon.png" alt="PropFlow Logo" width={44} height={44} priority />
-          <span className="brand-mark text-2xl">
+          <span className="brand-mark inline-flex text-xl sm:text-2xl">
             <span className="brand-mark__prop">prop</span>
             <span className="brand-mark__flow">flow</span>
           </span>

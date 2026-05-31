@@ -147,6 +147,24 @@ const THEMES: Theme[] = [
   },
 ];
 
+function hexToRgbValue(hex: string) {
+  const bigint = parseInt(hex.replace("#", ""), 16);
+  return {
+    r: (bigint >> 16) & 255,
+    g: (bigint >> 8) & 255,
+    b: bigint & 255,
+  };
+}
+
+function getLuminance(hex: string) {
+  const rgb = hexToRgbValue(hex);
+  return (0.299 * rgb.r + 0.587 * rgb.g + 0.114 * rgb.b) / 255;
+}
+
+function isHorizontalRule(line: string) {
+  return /^\s*(?:-{3,}|\*{3,}|_{3,})\s*$/.test(line);
+}
+
 export default function DetalhesPropostaPage() {
   const params = useParams();
   const id = params.id as string;
@@ -327,11 +345,11 @@ export default function DetalhesPropostaPage() {
       setText(coverText);
       doc.setFont("helvetica", "bold");
       doc.setFontSize(14);
-      doc.text(proposal.nome_empresa.toUpperCase(), margin, 35);
+      doc.text(proposal.nome_empresa, margin, 35);
 
       doc.setFontSize(28);
       setText(coverTitle);
-      const titleLines = doc.splitTextToSize(`PROPOSTA COMERCIAL\nDE SERVIÇOS`, contentWidth);
+      const titleLines = doc.splitTextToSize("Proposta comercial", contentWidth);
       doc.text(titleLines, margin, 110);
 
       setFill(selectedTheme.primary);
@@ -362,7 +380,7 @@ export default function DetalhesPropostaPage() {
         setText(selectedTheme.pdfText);
         doc.setFont("helvetica", "bold");
         doc.setFontSize(10);
-        doc.text(proposal.nome_empresa.toUpperCase(), margin, 16);
+        doc.text(proposal.nome_empresa, margin, 16);
         
         doc.setFont("helvetica", "normal");
         doc.setTextColor(mutedRgb.r, mutedRgb.g, mutedRgb.b);
@@ -378,7 +396,7 @@ export default function DetalhesPropostaPage() {
         doc.setFont("helvetica", "normal");
         doc.setFontSize(8.5);
         doc.setTextColor(mutedRgb.r, mutedRgb.g, mutedRgb.b);
-        doc.text(`Gerado via PropFlow - Página ${pageNum}`, margin, pageHeight - 6);
+        doc.text(`Página ${pageNum}`, margin, pageHeight - 6);
       };
 
       let yPosition = 45;
@@ -390,6 +408,11 @@ export default function DetalhesPropostaPage() {
       const paragraphs = conteudo.split("\n");
 
       paragraphs.forEach((line) => {
+        if (isHorizontalRule(line)) {
+          yPosition += 4;
+          return;
+        }
+
         if (line.trim() === "") {
           yPosition += 4;
           return;
@@ -400,14 +423,14 @@ export default function DetalhesPropostaPage() {
         let cleanLine = line;
 
         if (line.startsWith("# ")) {
-          cleanLine = line.replace("# ", "").toUpperCase();
+          cleanLine = line.replace("# ", "").trim();
           doc.setFont("helvetica", "bold");
           doc.setFontSize(15);
           doc.setTextColor(primaryRgb.r, primaryRgb.g, primaryRgb.b);
           isHeading = true;
           yPosition += 6;
         } else if (line.startsWith("## ")) {
-          cleanLine = line.replace("## ", "").toUpperCase();
+          cleanLine = line.replace("## ", "").trim();
           doc.setFont("helvetica", "bold");
           doc.setFontSize(12.5);
           doc.setTextColor(primaryRgb.r, primaryRgb.g, primaryRgb.b);
@@ -466,14 +489,14 @@ export default function DetalhesPropostaPage() {
   }
 
   // Função auxiliar para interpretar negritos (**) no React
-  function parseBold(text: string) {
+  function parseBold(text: string, color = selectedTheme.pdfText) {
     if (!text) return "";
     const parts = text.split("**");
     return parts.map((part, index) => {
       // Índices ímpares estão entre as marcas de **
       if (index % 2 === 1) {
         return (
-          <strong key={index} className="font-extrabold" style={{ color: selectedTheme.text }}>
+          <strong key={index} className="font-extrabold" style={{ color }}>
             {part}
           </strong>
         );
@@ -491,17 +514,19 @@ export default function DetalhesPropostaPage() {
   }
 
   function getProposalScore(md: string) {
+    const normalized = md.toLowerCase();
+    const hasArtificialMarkers =
+      /gerado\s+via|gerado\s+por|custo da inércia|\bROI\b|\[[^\]]+\]/i.test(md);
+
     const checks = [
-      md.includes("## 1."),
-      md.includes("## 2."),
-      md.includes("## 3."),
-      md.includes("## 4."),
-      md.includes("## 5."),
-      md.includes("## 6."),
-      /\bROI\b|retorno|investimento|custo-benefício|valor/i.test(md),
+      /contexto|necessidade|problema|objetivo/.test(normalized),
+      /escopo|entrega|contempla|inclui/.test(normalized),
+      /prazo|cronograma|dias|semanas/.test(normalized),
+      /investimento|valor|condições|pagamento/.test(normalized),
+      /próximos passos|iniciar|aprovação|confirmar/.test(normalized),
       /\n- |\n\* /.test(md),
-      md.length > 2200,
-      /aceite|aprovação|próximos passos/i.test(md),
+      md.length > 1200,
+      !hasArtificialMarkers,
     ];
 
     const score = Math.round((checks.filter(Boolean).length / checks.length) * 100);
@@ -515,14 +540,18 @@ export default function DetalhesPropostaPage() {
   function renderMarkdown(md: string) {
     if (!md) return "";
     return md.split("\n").map((line, index) => {
+      if (isHorizontalRule(line)) {
+        return null;
+      }
+
       if (line.startsWith("### ")) {
         return (
           <h4
             key={index}
-            className="mt-6 mb-2 text-sm font-extrabold uppercase"
+            className="mb-2 mt-5 text-[13px] font-extrabold"
             style={{ color: selectedTheme.accent }}
           >
-            {parseBold(line.replace("### ", ""))}
+            {parseBold(line.replace("### ", ""), selectedTheme.accent)}
           </h4>
         );
       }
@@ -531,16 +560,18 @@ export default function DetalhesPropostaPage() {
         return (
           <h3
             key={index}
-            className="mt-10 mb-5 flex items-center gap-4 border-b pb-4 text-xl font-extrabold"
-            style={{ color: selectedTheme.text, borderColor: selectedTheme.border }}
+            className="mb-4 mt-7 flex items-start gap-3 border-b pb-3 text-lg font-extrabold"
+            style={{ color: selectedTheme.primary, borderColor: selectedTheme.pdfSurface }}
           >
-            <span
-              className="flex h-9 w-9 shrink-0 items-center justify-center rounded text-sm font-extrabold"
-              style={{ backgroundColor: selectedTheme.primary, color: "#FFFFFF" }}
-            >
-              {section.number || "§"}
-            </span>
-            <span>{parseBold(section.title)}</span>
+            {section.number && (
+              <span
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded text-xs font-extrabold"
+                style={{ backgroundColor: selectedTheme.primary, color: "#FFFFFF" }}
+              >
+                {section.number}
+              </span>
+            )}
+            <span>{parseBold(section.title, selectedTheme.primary)}</span>
           </h3>
         );
       }
@@ -548,14 +579,14 @@ export default function DetalhesPropostaPage() {
         return (
           <div
             key={index}
-            className="mb-10 mt-2 border-b pb-7"
-            style={{ borderColor: selectedTheme.border }}
+            className="mb-8 mt-1 border-b pb-5"
+            style={{ borderColor: selectedTheme.pdfSurface }}
           >
-            <span className="mb-3 block text-xs font-extrabold uppercase" style={{ color: selectedTheme.accent }}>
+            <span className="mb-3 block text-xs font-extrabold uppercase" style={{ color: selectedTheme.pdfMuted }}>
               Documento comercial
             </span>
-            <h2 className="text-3xl font-extrabold leading-tight md:text-4xl" style={{ color: selectedTheme.text }}>
-              {parseBold(line.replace("# ", ""))}
+            <h2 className="text-2xl font-extrabold leading-tight sm:text-3xl" style={{ color: selectedTheme.primary }}>
+              {parseBold(line.replace("# ", ""), selectedTheme.primary)}
             </h2>
           </div>
         );
@@ -565,11 +596,11 @@ export default function DetalhesPropostaPage() {
           <div
             key={index}
             role="listitem"
-            className="my-3 flex items-start gap-3 rounded-lg border px-4 py-3 text-[15px] leading-7"
-            style={{ color: selectedTheme.text, borderColor: selectedTheme.border }}
+            className="my-2 flex items-start gap-3 text-[15px] leading-7"
+            style={{ color: selectedTheme.pdfText }}
           >
-            <span className="mt-2 h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: selectedTheme.secondary }} />
-            <span>{parseBold(line.substring(2))}</span>
+            <span className="mt-3 h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: selectedTheme.primary }} />
+            <span>{parseBold(line.substring(2), selectedTheme.pdfText)}</span>
           </div>
         );
       }
@@ -579,10 +610,10 @@ export default function DetalhesPropostaPage() {
       return (
         <p
           key={index}
-          className="mb-5 text-[15px] leading-8 md:text-base"
-          style={{ color: selectedTheme.text }}
+          className="mb-4 text-[15px] leading-7"
+          style={{ color: selectedTheme.pdfText }}
         >
-          {parseBold(line)}
+          {parseBold(line, selectedTheme.pdfText)}
         </p>
       );
     });
@@ -631,31 +662,35 @@ export default function DetalhesPropostaPage() {
   }
 
   const proposalScore = getProposalScore(conteudo);
+  const issueDate = new Date(proposal.created_at).toLocaleDateString("pt-BR");
+  const previewCoverText = getLuminance(selectedTheme.bg) > 0.58 ? selectedTheme.pdfText : "#FFFFFF";
+  const previewCoverTitle = getLuminance(selectedTheme.bg) > 0.58 ? selectedTheme.primary : selectedTheme.accent;
+  const previewCoverMuted = getLuminance(selectedTheme.bg) > 0.58 ? selectedTheme.pdfMuted : "#CBD5E1";
 
   return (
-    <div className={`animate-fade-up ${editMode ? "w-full max-w-none px-4 md:px-8" : "max-w-6xl mx-auto"}`}>
+    <div className={`animate-fade-up ${editMode ? "w-full max-w-none" : "mx-auto max-w-6xl"}`}>
       {/* Top Header */}
-      <div className="mb-6 flex flex-col gap-4 border-b border-[var(--border)] pb-6 md:flex-row md:items-end md:justify-between">
+      <div className="mb-6 flex flex-col gap-4 border-b border-[var(--border)] pb-5 md:flex-row md:items-end md:justify-between md:pb-6">
         <div className="min-w-0">
           <Link href="/dashboard" className="mb-2 block text-xs font-semibold text-[var(--accent)] hover:underline">
             ← Voltar para minhas propostas
           </Link>
-          <h1 className="truncate text-3xl font-extrabold">{proposal.nome_cliente}</h1>
+          <h1 className="break-words text-2xl font-extrabold sm:text-3xl">{proposal.nome_cliente}</h1>
           <p className="mt-1 line-clamp-2 text-sm text-[var(--muted)]">
             Empresa: {proposal.nome_empresa} | Serviço: {proposal.servico}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="grid w-full grid-cols-2 gap-2 sm:flex sm:w-auto sm:flex-wrap sm:items-center sm:gap-3">
           <button
             onClick={() => setEditMode(!editMode)}
-            className="btn-outline px-5 py-2.5 text-sm"
+            className="btn-outline w-full px-3 py-2.5 text-sm sm:w-auto sm:px-5"
           >
             {editMode ? "Visualizar Proposta" : "Editar e Customizar"}
           </button>
 
           <button
             onClick={handleSave}
-            className="btn-primary px-5 py-2.5 text-sm"
+            className="btn-primary w-full px-3 py-2.5 text-sm sm:w-auto sm:px-5"
             disabled={saving}
           >
             {saving ? <span className="spinner" /> : "Salvar Proposta"}
@@ -663,14 +698,14 @@ export default function DetalhesPropostaPage() {
 
           <button
             onClick={handleExportPDF}
-            className="btn-primary px-5 py-2.5 text-sm"
+            className="btn-primary w-full px-3 py-2.5 text-sm sm:w-auto sm:px-5"
             style={{ background: "var(--accent)", color: "var(--navy)" }}
           >
             Exportar PDF
           </button>
           <button
             onClick={handleShareToggle}
-            className="btn-outline px-5 py-2.5 text-sm"
+            className="btn-outline w-full px-3 py-2.5 text-sm sm:w-auto sm:px-5"
           >
             {proposal.share_enabled ? "Desativar Link" : "Compartilhar"}
           </button>
@@ -696,7 +731,7 @@ export default function DetalhesPropostaPage() {
               <p className="text-sm font-extrabold text-[var(--white)]">Link público ativo</p>
               <p className="mt-1 break-all text-sm text-[var(--muted)]">{shareUrl}</p>
             </div>
-            <button onClick={handleCopyShareLink} className="btn-outline shrink-0 px-4 py-2 text-sm">
+            <button onClick={handleCopyShareLink} className="btn-outline w-full shrink-0 px-4 py-2 text-sm md:w-auto">
               Copiar link
             </button>
           </div>
@@ -720,7 +755,7 @@ export default function DetalhesPropostaPage() {
       )}
 
       {/* Editor & Visualizador Split layout */}
-      <div className={editMode ? "flex min-h-[calc(100vh-190px)] flex-col" : "grid items-start gap-8 lg:grid-cols-12"}>
+      <div className={editMode ? "flex flex-col sm:min-h-[calc(100vh-190px)]" : "grid items-start gap-6 lg:grid-cols-12 lg:gap-8"}>
         {!editMode && (
           <div className="flex flex-col gap-6 lg:col-span-3">
             <div className="card">
@@ -730,12 +765,12 @@ export default function DetalhesPropostaPage() {
               <p className="mb-4 text-xs text-[var(--muted)]">
                 Selecione o tema visual para aplicar na tela e no PDF final gerado:
               </p>
-              <div className="flex flex-col gap-3">
+              <div className="grid grid-cols-2 gap-2 sm:gap-3 lg:flex lg:flex-col">
                 {THEMES.map((theme) => (
                   <button
                     key={theme.id}
                     onClick={() => setSelectedTheme(theme)}
-                    className={`flex flex-col items-start rounded-lg border p-3 text-left transition-all ${
+                    className={`flex min-w-0 flex-col items-start rounded-lg border p-3 text-left transition-all ${
                       selectedTheme.id === theme.id
                         ? "border-[var(--accent)] bg-[rgba(0,212,255,0.05)] shadow-md"
                         : "border-[var(--border)] hover:bg-[rgba(255,255,255,0.02)]"
@@ -793,9 +828,9 @@ export default function DetalhesPropostaPage() {
           </div>
         )}
 
-        <div className={editMode ? "flex min-h-0 flex-1 flex-col" : "flex flex-col gap-4 lg:col-span-9"}>
+        <div className={editMode ? "flex min-h-0 flex-1 flex-col" : "flex min-w-0 flex-col gap-4 lg:col-span-9"}>
           {editMode ? (
-            <div className="card flex min-h-[calc(100vh-190px)] flex-1 flex-col gap-4 p-4 md:p-5">
+            <div className="card flex flex-1 flex-col gap-4 p-4 sm:min-h-[calc(100vh-190px)] md:p-5">
               <div className="flex flex-col gap-3 border-b border-[var(--border)] pb-4 xl:flex-row xl:items-center xl:justify-between">
                 <div className="flex flex-wrap gap-2">
                   <button
@@ -836,12 +871,12 @@ export default function DetalhesPropostaPage() {
                   </button>
                 </div>
 
-                <div className="flex flex-wrap gap-2">
+                <div className="flex max-w-full gap-2 overflow-x-auto pb-1">
                   {THEMES.map((theme) => (
                     <button
                       key={theme.id}
                       onClick={() => setSelectedTheme(theme)}
-                      className={`flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-bold transition-all ${
+                      className={`flex shrink-0 items-center gap-2 rounded-full border px-3 py-1.5 text-xs font-bold transition-all ${
                         selectedTheme.id === theme.id
                           ? "border-[var(--accent)] bg-[rgba(0,212,255,0.08)] text-[var(--white)]"
                           : "border-[var(--border)] text-[var(--muted)] hover:text-[var(--white)]"
@@ -856,7 +891,7 @@ export default function DetalhesPropostaPage() {
 
               <textarea
                 id="proposalTextarea"
-                className="input min-h-[calc(100vh-330px)] w-full flex-1 resize-none bg-[rgba(0,0,0,0.18)] p-5 font-mono text-sm leading-7 text-[var(--white)] focus:border-[var(--accent)]"
+                className="input min-h-[55vh] w-full flex-1 resize-none bg-[rgba(0,0,0,0.18)] p-4 font-mono text-sm leading-7 text-[var(--white)] focus:border-[var(--accent)] sm:min-h-[calc(100vh-330px)] sm:p-5"
                 value={conteudo}
                 onChange={(e) => setConteudo(e.target.value)}
                 placeholder="Insira e estilize o texto da sua proposta aqui..."
@@ -864,51 +899,75 @@ export default function DetalhesPropostaPage() {
               />
             </div>
           ) : (
-            <div
-              className="relative overflow-hidden rounded-lg border p-8 shadow-2xl transition-all duration-300 md:p-12"
-              style={{
-                backgroundColor: selectedTheme.bg,
-                borderColor: selectedTheme.border,
-                color: selectedTheme.text,
-              }}
-            >
-              <div className="relative z-10 mx-auto max-w-4xl">
-                <div className="mb-12 border-b pb-8" style={{ borderColor: selectedTheme.border }}>
-                  <div className="mb-10 flex flex-col gap-6 md:flex-row md:items-start md:justify-between">
-                    <div>
-                      <span className="mb-4 block text-xs font-extrabold uppercase" style={{ color: selectedTheme.accent }}>
-                        Proposta Comercial
-                      </span>
-                      <h2 className="text-2xl font-extrabold leading-tight" style={{ color: selectedTheme.text }}>
-                        {proposal.nome_empresa}
-                      </h2>
-                    </div>
-                    <div className="md:text-right">
-                      <span className="block text-xs font-semibold uppercase opacity-70">Preparado para</span>
-                      <span className="mt-1 block text-lg font-extrabold" style={{ color: selectedTheme.accent }}>
-                        {proposal.nome_cliente}
-                      </span>
+            <div className="flex flex-col gap-6">
+              <div
+                className="relative aspect-[210/297] min-h-[520px] overflow-hidden rounded-lg border shadow-2xl transition-all duration-300"
+                style={{
+                  backgroundColor: selectedTheme.bg,
+                  borderColor: selectedTheme.border,
+                  color: previewCoverText,
+                }}
+              >
+                <div className="absolute inset-y-0 left-0 w-[6px]" style={{ backgroundColor: selectedTheme.primary }} />
+                <div className="absolute inset-y-0 left-[6px] w-[2px]" style={{ backgroundColor: selectedTheme.secondary }} />
+
+                <div className="flex h-full flex-col px-8 py-10 sm:px-12 md:px-16 md:py-14">
+                  <div className="text-sm font-extrabold sm:text-base" style={{ color: previewCoverText }}>
+                    {proposal.nome_empresa}
+                  </div>
+
+                  <div className="flex flex-1 flex-col justify-center">
+                    <h2 className="max-w-lg text-4xl font-extrabold leading-tight sm:text-5xl" style={{ color: previewCoverTitle }}>
+                      Proposta comercial
+                    </h2>
+                    <div className="mt-6 h-1.5 w-24 rounded-full" style={{ backgroundColor: selectedTheme.primary }} />
+
+                    <div className="mt-8 space-y-3 text-sm leading-6 sm:text-base" style={{ color: previewCoverText }}>
+                      <p>Preparado para: {proposal.nome_cliente}</p>
+                      <p>Serviço: {proposal.servico}</p>
+                      <p>
+                        Valor: {proposal.valor} | Prazo: {proposal.prazo}
+                      </p>
                     </div>
                   </div>
 
-                  <div className="grid gap-3 border-t pt-5 text-sm md:grid-cols-3" style={{ borderColor: selectedTheme.border }}>
-                    <div>
-                      <span className="block text-xs font-bold uppercase opacity-60">Serviço</span>
-                      <span className="font-bold" style={{ color: selectedTheme.text }}>{proposal.servico}</span>
-                    </div>
-                    <div>
-                      <span className="block text-xs font-bold uppercase opacity-60">Investimento</span>
-                      <span className="font-bold" style={{ color: selectedTheme.text }}>{proposal.valor}</span>
-                    </div>
-                    <div>
-                      <span className="block text-xs font-bold uppercase opacity-60">Prazo</span>
-                      <span className="font-bold" style={{ color: selectedTheme.text }}>{proposal.prazo}</span>
-                    </div>
+                  <div className="text-xs sm:text-sm" style={{ color: previewCoverMuted }}>
+                    Data de Emissão: {issueDate}
                   </div>
                 </div>
+              </div>
 
-                <div className="max-w-none">
+              <div
+                className="overflow-hidden rounded-lg border shadow-2xl transition-all duration-300"
+                style={{
+                  backgroundColor: selectedTheme.pdfBg,
+                  borderColor: selectedTheme.pdfSurface,
+                  color: selectedTheme.pdfText,
+                }}
+              >
+                <div className="border-b" style={{ backgroundColor: selectedTheme.pdfSurface, borderColor: selectedTheme.primary }}>
+                  <div className="flex flex-col gap-2 px-5 py-4 text-sm sm:flex-row sm:items-center sm:justify-between sm:px-8">
+                    <span className="font-extrabold" style={{ color: selectedTheme.pdfText }}>
+                      {proposal.nome_empresa}
+                    </span>
+                    <span style={{ color: selectedTheme.pdfMuted }}>Cliente: {proposal.nome_cliente}</span>
+                  </div>
+                  <div className="h-1" style={{ backgroundColor: selectedTheme.primary }} />
+                </div>
+
+                <div className="px-5 py-8 sm:px-8 md:px-12 md:py-10">
                   {renderMarkdown(conteudo)}
+                </div>
+
+                <div
+                  className="border-t px-5 py-3 text-xs sm:px-8"
+                  style={{
+                    backgroundColor: selectedTheme.pdfBg,
+                    borderColor: selectedTheme.pdfSurface,
+                    color: selectedTheme.pdfMuted,
+                  }}
+                >
+                  Página 2
                 </div>
               </div>
             </div>

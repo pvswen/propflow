@@ -1,0 +1,10 @@
+# docs and local project notes
+*.md
+
+# environment files
+.env
+.env.*
+app/.env
+app/.env.*
+!*.env.example
+!app/.env.local.example

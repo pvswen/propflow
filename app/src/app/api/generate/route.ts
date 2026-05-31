@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import {
   buildProposalPrompt,
   generateLocalProposal,
+  sanitizeProposalContent,
 } from "@/lib/proposal-generator";
 import type { ProposalFormData } from "@/lib/types";
 
@@ -89,7 +90,10 @@ export async function POST(request: Request) {
         throw new Error("A API do Gemini retornou uma resposta vazia.");
       }
 
-      return NextResponse.json({ content: generatedText, source: "gemini" });
+      return NextResponse.json({
+        content: sanitizeProposalContent(generatedText),
+        source: "gemini",
+      });
     } catch (geminiError) {
       console.warn("Fallback local de proposta acionado:", geminiError);
       return NextResponse.json({
