@@ -110,6 +110,49 @@ export default function NovaPropostaPage() {
     setFormData((prev) => ({ ...prev, [name]: value }));
   }
 
+  function handleFillExample(type: "design" | "dev" | "marketing") {
+    const examples: Record<"design" | "dev" | "marketing", Partial<ProposalFormData>> = {
+      design: {
+        template_niche: "design",
+        tone: "consultivo",
+        nome_empresa: formData.nome_empresa || "Estúdio Horizon Design",
+        nome_cliente: "Cafeteria Grão Real",
+        servico: "Redesign de Identidade Visual e Cardápios Digitais",
+        valor: "R$ 4.800,00",
+        prazo: "15 dias úteis",
+        diferenciais: "Manual de identidade completo, arquivos em alta para impressão e assets para redes sociais.",
+        problema: "A marca atual transmite aspecto amador e não gera conexão com o público jovem e corporativo da nova unidade.",
+      },
+      dev: {
+        template_niche: "web",
+        tone: "tecnico",
+        nome_empresa: formData.nome_empresa || "ByteCraft Soluções Digitais",
+        nome_cliente: "LogiTech Distribuidora",
+        servico: "Desenvolvimento de Plataforma Web de Rastreamento de Cargas",
+        valor: "R$ 14.500,00",
+        prazo: "45 dias corridos",
+        diferenciais: "Arquitetura serverless escalável em Next.js e Supabase, sincronização em tempo real e painel responsivo.",
+        problema: "Os clientes da distribuidora precisam ligar diariamente para saber o status dos pedidos por falta de consulta online.",
+      },
+      marketing: {
+        template_niche: "marketing",
+        tone: "direto",
+        nome_empresa: formData.nome_empresa || "Impulso Growth Marketing",
+        nome_cliente: "Clínica Vida & Saúde",
+        servico: "Gestão de Tráfego Pago e Otimização de Conversão no WhatsApp",
+        valor: "R$ 3.200,00 / mês",
+        prazo: "Início imediato (contrato trimestral)",
+        diferenciais: "Relatórios semanais de ROI, testes A/B de criativos e suporte direto com especialista.",
+        problema: "A clínica possui agenda ociosa nas terças e quintas e depende exclusivamente de indicações locais.",
+      },
+    };
+
+    setFormData((prev) => ({
+      ...prev,
+      ...examples[type],
+    }));
+  }
+
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
     setError("");
@@ -198,6 +241,33 @@ export default function NovaPropostaPage() {
           Preencha os dados comerciais essenciais. O PropFlow gera uma base
           editável para revisão, exportação em PDF e compartilhamento.
         </p>
+
+        <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border border-[var(--border)] bg-[var(--subtle-bg)] p-3">
+          <span className="text-xs font-extrabold uppercase text-[var(--muted)]">
+            Preenchimento rápido:
+          </span>
+          <button
+            type="button"
+            onClick={() => handleFillExample("design")}
+            className="rounded-lg border border-[var(--border)] bg-[var(--card-bg)] px-3 py-1.5 text-xs font-bold text-[var(--accent)] transition-all hover:border-[var(--accent)] hover:shadow-sm"
+          >
+            ✦ Exemplo Design
+          </button>
+          <button
+            type="button"
+            onClick={() => handleFillExample("dev")}
+            className="rounded-lg border border-[var(--border)] bg-[var(--card-bg)] px-3 py-1.5 text-xs font-bold text-[var(--sky)] transition-all hover:border-[var(--sky)] hover:shadow-sm"
+          >
+            ✦ Exemplo Dev Software
+          </button>
+          <button
+            type="button"
+            onClick={() => handleFillExample("marketing")}
+            className="rounded-lg border border-[var(--border)] bg-[var(--card-bg)] px-3 py-1.5 text-xs font-bold text-[var(--mint)] transition-all hover:border-[var(--mint)] hover:shadow-sm"
+          >
+            ✦ Exemplo Marketing
+          </button>
+        </div>
       </div>
 
       {error && (
